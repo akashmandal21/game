@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine's Quest</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #ffdde1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        /* Container for Game and Login */
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            display: none; /* Hidden initially */
+            background: black; /* To blend with video fade */
+            width: 800px;
+            height: 600px;
+        }
+
+        canvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            transition: opacity 3s ease-out; /* Fade effect for canvas */
+        }
+
+        /* Video Overlay */
+        #video-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none; /* Hidden initially */
+            opacity: 0;
+            transition: opacity 3s ease-in;
+            z-index: 50;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Login Screen Styles */
+        #login-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            border: 4px solid #ff69b4;
+            max-width: 400px;
+            width: 80%;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin: 15px 0;
+            width: 80%;
+            font-family: inherit;
+        }
+        .start-btn {
+            background: #ff69b4;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .start-btn:hover { transform: scale(1.05); background: #ff1493; }
+        .error-msg { color: red; font-size: 14px; height: 20px; margin-top: 5px; }
+
+        /* Game UI */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+            transition: opacity 2s;
+        }
+        .message-box {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 2px solid #ff69b4;
+            color: #d63384;
+            font-weight: bold;
+            font-size: 18px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        #proposal-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 5px solid #ff69b4;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        h1 { color: #d63384; margin-top: 0; }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: none; 
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            pointer-events: none; 
+            z-index: 60;
+        }
+        .btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            pointer-events: auto;
+            border: 2px solid white;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+    <div class="login-box">
+        <h1 style="margin-bottom: 10px;">❤️ Love Login ❤️</h1>
+        <p style="color: #666; margin-bottom: 20px;">Security Question:</p>
+        <h3 style="color: #d63384;">Who is my favourite person?</h3>
+        <input type="text" id="passwordInput" placeholder="Type answer here..." onkeypress="handleEnter(event)">
+        <div class="error-msg" id="errorMsg"></div>
+        <button class="start-btn" onclick="checkPassword()">Unlock My Heart</button>
+    </div>
+</div>
+
+<!-- Game Container -->
+<div id="game-container">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <!-- Video Layer -->
+    <div id="video-layer">
+        <video id="finalVideo" loop muted playsinline>
+            <source src="prop.MP4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+
+    <div id="ui-layer">
+        <div id="msg-box" class="message-box">Collect stars!</div>
+    </div>
+
+    <div id="proposal-modal">
+        <h1>Will you be my Valentine?</h1>
+        <div style="font-size: 50px;">💍</div>
+        <button class="start-btn" onclick="acceptProposal()">YES! ❤️</button>
+    </div>
+
+    <div id="mobile-controls">
+        <div style="display:flex; gap:10px;">
+            <div class="btn" id="btn-left"></div>
+            <div class="btn" id="btn-right"></div>
+        </div>
+        <div class="btn" id="btn-jump"></div>
+    </div>
+</div>
+
+<!-- Audio Element -->
+<audio id="loveSong">
+    <source src="yellow.mp3" type="audio/mpeg">
+    Your browser does not support the audio element.
+</audio>
+
+<script>
+    // --- LOGIN LOGIC ---
+    function checkPassword() {
+        const input = document.getElementById('passwordInput');
+        const error = document.getElementById('errorMsg');
+        const answer = input.value.trim().toLowerCase();
+
+        if (answer === 'vaishnavi') {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            initGame(); 
+        } else {
+            error.innerText = "Access Denied! Try again, love. 😉";
+            input.value = "";
+            input.focus();
+            shakeBox();
+        }
+    }
+
+    function handleEnter(e) {
+        if(e.key === 'Enter') checkPassword();
+    }
+
+    function shakeBox() {
+        const box = document.querySelector('.login-box');
+        box.style.transform = 'translateX(10px)';
+        setTimeout(() => box.style.transform = 'translateX(-10px)', 100);
+        setTimeout(() => box.style.transform = 'translateX(10px)', 200);
+        setTimeout(() => box.style.transform = 'translateX(0)', 300);
+    }
+
+    // --- GAME ASSETS & LOGIC ---
+
+    // Male: Blue shirt, glasses, short hair
+    const MALE_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABNElEQVR4nO2ZwQ2CQBBFF2Mdaw9epBIr4EQFlmAFnKjASvBiD24jeIYDG5wxL2b+uxlw8viZJbNLSkIIIYSISmMtkHOePUS+pZRieoaDl8i/ogBoAZrd64de8zX2vhPCd4ACoAVoFAAtQKMAaAGao3fB9+PmXXLB6Xp3rRe+AxQALUBjfgeUUha/m7bfvH+ehs3rtf+vyTnvun9N+A5QALQAjflMMKVEnw/oTNCCAqAFaNz3AjW85wAr4TtAAdACNOY5YJ6GxRzw7MfF9cvQmerX6jVtrznAggKgBWjc54D1Gl2vYWs9b8J3gAKgBWh+vhf49Rq2Er4DFAAtQFOdo8/dRJ/5mXiN7eYzhu8ABUAL0CgAWoBGAdACNAqAFqBRALQAjfm7AL1XqM36NcJ3gAKgBWg+dysteuFCKaAAAAAASUVORK5CYII=";
+    // Female: Pink shirt, glasses, long hair
+    const FEMALE_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABKElEQVR4nO2bwQ3CIBSGW+MIPbOGTtIJPDGJE3ByAifRNTh3BzyXxDZPwE/D/92aEvr55/FCQx0GIYQQQvTKWDqBcy7VEPmUGGPRbzjUEvlXFAAtQGNeP/Sa38PaE7qvAAVAC9AoAFqARgHQAjQKgBagUQC0AM2xdIIYo2l8eoTN++PZm+ZzzpnG53RfAQqAFqAp7gFWrGu8Nd1XgAKgBWi+3gNq7wNK6b4CFAAtQFP9XOA+TavrU7hYH7Hi6W+r63lZNsfrXMCIAqAFaJqfDeY9wcrems9RDzCiAGgBmubvAqX7gGG+1hF5Q/cVoABoARrzPiCF8NPfCI3eax9gQQHQAjQKgBagUQC0AI0CoAVoFAAtQFP8n6Gc1u8K1r3+Ht1XgAKgBWheBL4tJYQag+AAAAAASUVORK5CYII=";
+    // Star
+    const STAR_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAj0lEQVR4nO2WOw4AIQhEYbOX8f6H8ThsZUNC5ONmLJjKmEDGh6BERckkkUmSjX+qBqpqA5wNtOrOI5YTTqANtIFwF3innrcb8AQqc/yE8ATWAkXiHgJafxHR3XEvgaVTJKy5cD+BpSyJ3USEE2gD3QVlAzyIoz/howaqeqMB1mn1vvfuwAm4X8NsnXd54AQ+lqknDX+TFQsAAAAASUVORK5CYII=";
+
+    const playerImg = new Image(); playerImg.src = MALE_URI;
+    const wifeImg = new Image(); wifeImg.src = FEMALE_URI;
+    const starImg = new Image(); starImg.src = STAR_URI;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Game Constants
+    const GRAVITY = 0.6;
+    const JUMP_FORCE = -13;
+    const SPEED = 5;
+
+    let gameState = 'PLAYING'; 
+    let confettiParticles = [];
+    let animationId;
+
+    const player = { x: 50, y: 500, width: 50, height: 50, dx: 0, dy: 0, grounded: false, facingRight: true };
+    const platforms = [
+        {x: 0, y: 560, w: 800, h: 40}, 
+        {x: 180, y: 470, w: 200, h: 20},
+        {x: 420, y: 390, w: 200, h: 20},
+        {x: 150, y: 300, w: 220, h: 20},
+        {x: 450, y: 210, w: 250, h: 20}
+    ];
+    const stars = [
+        {x: 230, y: 430, msg: "You are my Player 2! ❤️", collected: false},
+        {x: 480, y: 350, msg: "Leveling up together! ⬆️", collected: false},
+        {x: 200, y: 260, msg: "My heart beats for you! 💓", collected: false},
+        {x: 550, y: 170, msg: "Almost there, love! 🏁", collected: false}
+    ];
+    const wife = { x: 600, y: 160, w: 50, h: 50 };
+    const keys = { right: false, left: false, up: false };
+
+    // --- EVENT LISTENERS ---
+    window.addEventListener('keydown', (e) => {
+        if(e.code === 'ArrowRight') keys.right = true;
+        if(e.code === 'ArrowLeft') keys.left = true;
+        if(e.code === 'ArrowUp' || e.code === 'Space') {
+            keys.up = true;
+            if(player.grounded && gameState === 'PLAYING') {
+                player.dy = JUMP_FORCE;
+                player.grounded = false;
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if(e.code === 'ArrowRight') keys.right = false;
+        if(e.code === 'ArrowLeft') keys.left = false;
+        if(e.code === 'ArrowUp' || e.code === 'Space') keys.up = false;
+    });
+
+    if('ontouchstart' in window) {
+        document.getElementById('mobile-controls').style.display = 'flex';
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+        const btnJump = document.getElementById('btn-jump');
+
+        btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); keys.left = true; });
+        btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); keys.left = false; });
+        btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); keys.right = true; });
+        btnRight.addEventListener('touchend', (e) => { e.preventDefault(); keys.right = false; });
+        btnJump.addEventListener('touchstart', (e) => { 
+            e.preventDefault(); 
+            keys.up = true; 
+            if(player.grounded && gameState === 'PLAYING') {
+                player.dy = JUMP_FORCE;
+                player.grounded = false;
+            }
+        });
+        btnJump.addEventListener('touchend', (e) => { e.preventDefault(); keys.up = false; });
+    }
+
+    function showMessage(text) {
+        const box = document.getElementById('msg-box');
+        box.innerText = text;
+        box.style.opacity = 1;
+        setTimeout(() => { box.style.opacity = 0; }, 2500);
+    }
+
+    function acceptProposal() {
+        document.getElementById('proposal-modal').style.display = 'none';
+        gameState = 'CELEBRATION';
+        showMessage("SHE SAID YES!!! 🎉");
+
+        // Try to play audio
+        const audio = document.getElementById('loveSong');
+        audio.volume = 0.5;
+        audio.play().then(() => {
+            // Audio started successfully, now schedule the video fade
+            setTimeout(transitionToVideo, 10000); // 10 seconds later
+        }).catch(e => {
+            console.log("Audio play failed:", e);
+            // Even if audio fails, try video transition fallback
+            setTimeout(transitionToVideo, 10000);
+        });
+
+        initConfetti();
+    }
+
+    function transitionToVideo() {
+        // Fade out game canvas and UI
+        document.getElementById('gameCanvas').style.opacity = 0;
+        document.getElementById('ui-layer').style.opacity = 0;
+        document.getElementById('mobile-controls').style.opacity = 0;
+
+        // Prepare video
+        const videoLayer = document.getElementById('video-layer');
+        const video = document.getElementById('finalVideo');
+
+        videoLayer.style.display = 'block';
+
+        // Force reflow to ensure transition works
+        void videoLayer.offsetWidth; 
+
+        // Fade in video
+        videoLayer.style.opacity = 1;
+
+        video.play().catch(e => console.log("Video play failed:", e));
+    }
+
+    function initConfetti() {
+        for(let i=0; i<150; i++) {
+            confettiParticles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                color: `hsl(${Math.random()*360}, 100%, 50%)`,
+                size: Math.random() * 5 + 5,
+                speed: Math.random() * 5 + 2,
+                wobble: Math.random() * 0.1
+            });
+        }
+    }
+
+    function update() {
+        if (gameState === 'PLAYING') {
+            if (keys.left) { player.dx = -SPEED; player.facingRight = false; }
+            else if (keys.right) { player.dx = SPEED; player.facingRight = true; }
+            else player.dx = 0;
+
+            player.dy += GRAVITY;
+            player.x += player.dx;
+            player.y += player.dy;
+
+            player.grounded = false;
+            platforms.forEach(p => {
+                if (player.x < p.x + p.w && player.x + player.width > p.x &&
+                    player.y + player.height > p.y && player.y + player.height < p.y + p.h + 10 &&
+                    player.dy > 0) {
+                        player.grounded = true;
+                        player.dy = 0;
+                        player.y = p.y - player.height;
+                }
+            });
+
+            if(player.x < 0) player.x = 0;
+            if(player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+            if(player.y > canvas.height) { player.x = 50; player.y = 500; player.dy = 0; }
+
+            stars.forEach(s => {
+                if(!s.collected && 
+                   player.x < s.x + 30 && player.x + player.width > s.x &&
+                   player.y < s.y + 30 && player.y + player.height > s.y) {
+                    s.collected = true;
+                    showMessage(s.msg);
+                }
+            });
+
+            if(player.x < wife.x + wife.w && player.x + player.width > wife.x &&
+               player.y < wife.y + wife.h && player.y + player.height > wife.y) {
+                gameState = 'PROPOSAL';
+                document.getElementById('proposal-modal').style.display = 'block';
+            }
+        } else if (gameState === 'CELEBRATION') {
+            confettiParticles.forEach(p => {
+                p.y += p.speed;
+                p.x += Math.sin(p.y * 0.05) * 2;
+                if(p.y > canvas.height) p.y = -10;
+            });
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#666';
+        platforms.forEach(p => {
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.fillStyle = '#ff69b4';
+            ctx.fillRect(p.x, p.y, p.w, 4);
+            ctx.fillStyle = '#666';
+        });
+
+        stars.forEach(s => {
+            if(!s.collected) ctx.drawImage(starImg, s.x, s.y, 30, 30);
+        });
+
+        ctx.drawImage(wifeImg, wife.x, wife.y, 50, 50);
+
+        ctx.save();
+        if(!player.facingRight) {
+            ctx.scale(-1, 1);
+            ctx.drawImage(playerImg, -player.x - player.width, player.y, 50, 50);
+        } else {
+            ctx.drawImage(playerImg, player.x, player.y, 50, 50);
+        }
+        ctx.restore();
+
+        if (gameState === 'CELEBRATION') {
+            confettiParticles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+        }
+    }
+
+    function loop() {
+        update();
+        draw();
+        animationId = requestAnimationFrame(loop);
+    }
+
+    function initGame() {
+        loop();
+    }
+</script>
+</body>
+</html>
